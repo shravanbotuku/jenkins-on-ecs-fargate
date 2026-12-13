@@ -6,23 +6,23 @@ data "aws_region" "current" {}
 # means we control each key policy and every use is recorded in CloudTrail.
 # Separate keys per environment mean a role allowed to decrypt "qa" data
 # cannot decrypt "prod" data.
-resource "aws_kms_key" "this" {
+resource "aws_kms_key" "key" {
   for_each = toset(var.keys)
 
   description             = "${var.name_prefix}-${each.key}"
   enable_key_rotation     = true
   deletion_window_in_days = 7 # the minimum, so teardown finishes quickly
-  policy                  = data.aws_iam_policy_document.key.json
+  policy                  = data.aws_iam_policy_document.key_policy.json
 }
 
-resource "aws_kms_alias" "this" {
-  for_each = aws_kms_key.this
+resource "aws_kms_alias" "alias" {
+  for_each = aws_kms_key.key
 
   name          = "alias/${var.name_prefix}-${each.key}"
   target_key_id = each.value.key_id
 }
 
-data "aws_iam_policy_document" "key" {
+data "aws_iam_policy_document" "key_policy" {
   # In a key policy, resource "*" means "this key", not every key.
 
   # Let IAM in this account decide who may use the key. Without this

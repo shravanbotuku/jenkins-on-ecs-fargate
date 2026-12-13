@@ -7,14 +7,15 @@ so adding an environment means adding a params folder, not copying code.
 | File | What it does |
 |---|---|
 | `main.tf` | Calls the `kms`, `network` and `ecr` modules |
-| `variables.tf` | `region`, `name`, `kms_keys`, `ecr_repositories` |
+| `variables.tf` | The settings of an environment. None has a default: every value comes from `params/<env>/terraform.tfvars` |
 | `providers.tf` | Region and default tags |
 | `outputs.tf` | IDs that later steps use |
 | `backend.tf` | Empty S3 backend; the settings come from the params folder |
 | `versions.tf`, `.terraform.lock.hcl` | Pinned Terraform and provider versions |
 
-`params/<env>/` holds `terraform.tfvars` (inputs) and `backend.tfvars`
-(state location). Neither contains account IDs or secrets.
+`params/<env>/` holds `terraform.tfvars` (every setting of the environment) and
+`backend.tfvars` (state location). Neither contains account IDs or secrets.
+To add an environment, copy a params folder and change the values.
 
 ## Use
 

@@ -8,7 +8,9 @@ module "kms" {
 module "network" {
   source = "../modules/network"
 
-  name = var.name
+  name               = var.name
+  vpc_cidr           = var.vpc_cidr
+  single_nat_gateway = var.single_nat_gateway
 
   # Flow logs are encrypted with the shared key.
   flow_log_kms_key_arn = module.kms.key_arns["shared"]
@@ -20,7 +22,5 @@ module "ecr" {
   name_prefix  = var.name
   repositories = var.ecr_repositories
   kms_key_arn  = module.kms.key_arns["shared"]
-
-  # Torn down after each session, so destroy may delete repos that hold images.
-  force_delete = true
+  force_delete = var.ecr_force_delete
 }

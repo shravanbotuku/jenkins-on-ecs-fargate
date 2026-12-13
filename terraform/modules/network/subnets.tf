@@ -2,7 +2,7 @@
 resource "aws_subnet" "public" {
   count = local.az_count
 
-  vpc_id            = aws_vpc.this.id
+  vpc_id            = aws_vpc.vpc.id
   cidr_block        = local.public_subnet_cidrs[count.index]
   availability_zone = local.azs[count.index]
 
@@ -21,7 +21,7 @@ resource "aws_subnet" "public" {
 resource "aws_subnet" "private" {
   count = local.az_count
 
-  vpc_id            = aws_vpc.this.id
+  vpc_id            = aws_vpc.vpc.id
   cidr_block        = local.private_subnet_cidrs[count.index]
   availability_zone = local.azs[count.index]
 
@@ -35,7 +35,7 @@ resource "aws_subnet" "private" {
 resource "aws_subnet" "database" {
   count = length(local.database_subnet_cidrs)
 
-  vpc_id            = aws_vpc.this.id
+  vpc_id            = aws_vpc.vpc.id
   cidr_block        = local.database_subnet_cidrs[count.index]
   availability_zone = local.azs[count.index]
 
@@ -46,7 +46,7 @@ resource "aws_subnet" "database" {
 }
 
 # Ready for a future RDS/Aurora instance: db_subnet_group_name = module.network.db_subnet_group_name
-resource "aws_db_subnet_group" "this" {
+resource "aws_db_subnet_group" "database" {
   count = var.enable_database_subnets ? 1 : 0
 
   name        = "${var.name}-database"

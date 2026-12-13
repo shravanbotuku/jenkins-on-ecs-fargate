@@ -22,7 +22,7 @@ locals {
 resource "aws_network_acl" "database" {
   count = var.enable_database_subnets ? 1 : 0
 
-  vpc_id     = aws_vpc.this.id
+  vpc_id     = aws_vpc.vpc.id
   subnet_ids = aws_subnet.database[*].id
 
   tags = merge(local.tags, { Name = "${var.name}-database", Tier = "database" })

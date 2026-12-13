@@ -1,5 +1,5 @@
 variable "name_prefix" {
-  description = "Prefix for every key alias, e.g. \"platform\" gives \"alias/platform-qa\"."
+  description = "Prefix for every key alias, e.g. \"jenkins-cicd\" gives \"alias/jenkins-cicd-qa\"."
   type        = string
 }
 
