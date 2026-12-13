@@ -1,24 +1,28 @@
-# One customer-managed key for the platform: flow logs and ECR now,
-# EFS and Secrets Manager in later steps. Our own key (instead of the AWS default)
-# means we control its policy and every use is recorded in CloudTrail.
-
 data "aws_caller_identity" "current" {}
 
 data "aws_region" "current" {}
 
-resource "aws_kms_key" "platform" {
-  description             = "${var.name}: encrypts logs, images, EFS and secrets"
+# One customer-managed key per name. Using our own keys (not the AWS default)
+# means we control each key policy and every use is recorded in CloudTrail.
+# Separate keys per environment mean a role allowed to decrypt "qa" data
+# cannot decrypt "prod" data.
+resource "aws_kms_key" "this" {
+  for_each = toset(var.keys)
+
+  description             = "${var.name_prefix}-${each.key}"
   enable_key_rotation     = true
-  deletion_window_in_days = 7 # the minimum, so dev teardown finishes quickly
-  policy                  = data.aws_iam_policy_document.kms.json
+  deletion_window_in_days = 7 # the minimum, so teardown finishes quickly
+  policy                  = data.aws_iam_policy_document.key.json
 }
 
-resource "aws_kms_alias" "platform" {
-  name          = "alias/${var.name}"
-  target_key_id = aws_kms_key.platform.key_id
+resource "aws_kms_alias" "this" {
+  for_each = aws_kms_key.this
+
+  name          = "alias/${var.name_prefix}-${each.key}"
+  target_key_id = each.value.key_id
 }
 
-data "aws_iam_policy_document" "kms" {
+data "aws_iam_policy_document" "key" {
   # In a key policy, resource "*" means "this key", not every key.
 
   # Let IAM in this account decide who may use the key. Without this

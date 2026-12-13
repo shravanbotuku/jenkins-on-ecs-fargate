@@ -1,6 +1,6 @@
 # Public tier: only load balancers and NAT gateways live here.
 resource "aws_subnet" "public" {
-  count = var.az_count
+  count = local.az_count
 
   vpc_id            = aws_vpc.this.id
   cidr_block        = local.public_subnet_cidrs[count.index]
@@ -19,7 +19,7 @@ resource "aws_subnet" "public" {
 # Private tier: Jenkins controller, agents, EFS and application services.
 # Outbound internet only, through NAT.
 resource "aws_subnet" "private" {
-  count = var.az_count
+  count = local.az_count
 
   vpc_id            = aws_vpc.this.id
   cidr_block        = local.private_subnet_cidrs[count.index]
@@ -54,14 +54,4 @@ resource "aws_db_subnet_group" "this" {
   subnet_ids  = aws_subnet.database[*].id
 
   tags = merge(local.tags, { Name = "${var.name}-database" })
-}
-
-resource "aws_elasticache_subnet_group" "this" {
-  count = var.enable_database_subnets && var.create_elasticache_subnet_group ? 1 : 0
-
-  name        = "${var.name}-cache"
-  description = "Isolated cache subnets for ${var.name}"
-  subnet_ids  = aws_subnet.database[*].id
-
-  tags = merge(local.tags, { Name = "${var.name}-cache" })
 }

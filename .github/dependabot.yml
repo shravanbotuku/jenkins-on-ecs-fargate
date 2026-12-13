@@ -18,7 +18,7 @@ updates:
   # Root stacks commit .terraform.lock.hcl; Dependabot bumps the provider
   # version and the lock file's checksums together.
   - package-ecosystem: terraform
-    directory: /terraform/envs/dev
+    directory: /terraform/platform
     schedule:
       interval: weekly
     commit-message:

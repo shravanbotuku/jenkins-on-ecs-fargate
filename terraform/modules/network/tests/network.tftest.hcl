@@ -93,9 +93,9 @@ run "database_tier_has_no_internet_route" {
     error_message = "Both database subnets should use the isolated database route table."
   }
 
-  # 3 ports x 2 private subnets = 6 inbound rules, all scoped to private subnet CIDRs.
+  # 2 ports x 2 private subnets = 4 inbound rules, all scoped to private subnet CIDRs.
   assert {
-    condition     = length(aws_network_acl_rule.database_ingress) == 6
+    condition     = length(aws_network_acl_rule.database_ingress) == 4
     error_message = "Database NACL should allow each DB port from each private subnet only."
   }
 
@@ -108,22 +108,16 @@ run "database_tier_has_no_internet_route" {
   }
 }
 
-run "three_azs_nat_per_az" {
+run "nat_per_az" {
   command = plan
 
   variables {
-    az_count           = 3
     single_nat_gateway = false
   }
 
   assert {
-    condition     = length(aws_nat_gateway.this) == 3 && length(aws_route_table.private) == 3
+    condition     = length(aws_nat_gateway.this) == 2 && length(aws_route_table.private) == 2
     error_message = "One NAT and one private route table per AZ expected."
-  }
-
-  assert {
-    condition     = aws_subnet.private[2].cidr_block == "10.20.24.0/22"
-    error_message = "Third private subnet should be 10.20.24.0/22."
   }
 }
 
