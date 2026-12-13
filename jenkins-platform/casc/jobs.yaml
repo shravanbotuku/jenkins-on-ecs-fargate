@@ -1,0 +1,4 @@
+# Runs the seed script at startup. It creates a job for every application
+# file in onboarding/<env>/ (see onboarding/README.md).
+jobs:
+  - file: /usr/share/jenkins/ref/onboarding/seed.groovy

@@ -1,0 +1,48 @@
+# Build agents. Each build gets a new Fargate task, which is removed after the build.
+# This Jenkins serves one environment, so there is one agent template, and every
+# agent runs as this environment's role (AGENT_ROLE_ARN). It can read only this
+# environment's secrets. The ${...} values come from the task's environment
+# variables (see terraform/platform/controller.tf).
+#
+# Pipelines ask for an agent with:  agent { label 'ecs' }
+# The same Jenkinsfile then works in dev, qa and prod.
+jenkins:
+  clouds:
+    - ecs:
+        name: "ecs"
+        cluster: "${ECS_CLUSTER_ARN}"
+        regionName: "${AWS_REGION}"
+        jenkinsUrl: "${JENKINS_URL}"
+        tunnel: "${AGENT_TUNNEL}"
+        maxAgents: 20 # a limit on cost
+        templates:
+          - templateName: "agent"
+            label: "ecs"
+            image: "${AGENT_IMAGE}"
+            launchType: "FARGATE"
+            # FARGATE_SPOT in dev and qa (cheaper), FARGATE in prod. Set in params/<env>.
+            defaultCapacityProvider: false
+            capacityProviderStrategies:
+              - provider: "${AGENT_CAPACITY_PROVIDER}"
+                weight: 1
+            networkMode: "awsvpc"
+            assignPublicIp: false
+            subnets: "${AGENT_SUBNETS}"
+            securityGroups: "${AGENT_SECURITY_GROUP}"
+            cpu: 1024
+            memory: 2048
+            executionRole: "${AGENT_EXECUTION_ROLE_ARN}"
+            taskrole: "${AGENT_ROLE_ARN}"
+            logDriver: "awslogs"
+            logDriverOptions:
+              - name: "awslogs-group"
+                value: "${AGENT_LOG_GROUP}"
+              - name: "awslogs-region"
+                value: "${AWS_REGION}"
+              - name: "awslogs-stream-prefix"
+                value: "agent"
+            environments:
+              - name: "ENVIRONMENT"
+                value: "${ENVIRONMENT}"
+              - name: "DEPLOY_ROLE_ARN"
+                value: "${DEPLOY_ROLE_ARN}"

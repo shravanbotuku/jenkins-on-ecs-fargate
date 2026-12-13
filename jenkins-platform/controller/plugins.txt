@@ -1,0 +1,7 @@
+# Plugins for the controller. Each line is name:version.
+# Plugins that these depend on are installed automatically.
+configuration-as-code:2160.v83dd55ee0c65
+amazon-ecs:1.50
+job-dsl:3759.v91c1108cc4dd
+workflow-aggregator:608.v67378e9d3db_1
+git:5.11.1
