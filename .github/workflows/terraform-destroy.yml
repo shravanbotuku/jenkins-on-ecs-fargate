@@ -5,30 +5,37 @@ name: terraform-destroy
 #   1. plan:    after a first approval, makes a destroy plan; read it in the run summary.
 #   2. destroy: after a second approval, applies that same saved plan,
 #               then fails if anything is still left in the state.
-# Both jobs run in the "dev" environment, the only place the apply role can be
-# used from a manual run. The read-only plan role is for pull requests only.
+# Both jobs run in the chosen GitHub environment, which holds that account's
+# apply role and state bucket.
 # The bootstrap stack (state bucket, CI roles) is not touched: it costs cents a
 # month and is needed to apply again the next day.
 on:
   workflow_dispatch:
+    inputs:
+      environment:
+        description: "Environment (each has its own AWS account)"
+        required: true
+        type: choice
+        options: [dev, qa, prod]
 
 # Same queue as terraform-apply, so an apply and a destroy never run at once.
 concurrency:
-  group: terraform-state-dev
+  group: terraform-state-${{ inputs.environment }}
   cancel-in-progress: false
 
 permissions:
   contents: read
-
-env:
-  TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
 
 jobs:
   plan:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    environment: dev # first approval
+    environment: ${{ inputs.environment }} # first approval
+    env:
+      ENVIRONMENT: ${{ inputs.environment }}
+      # Set in the GitHub environment, so each environment uses its own account.
+      TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
     permissions:
       contents: read
       id-token: write
@@ -51,24 +58,24 @@ jobs:
         uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
           role-to-assume: ${{ vars.AWS_APPLY_ROLE_ARN }}
-          aws-region: us-east-1 # keep equal to region in params/dev
+          aws-region: us-east-1 # keep equal to region in params/<env>
 
       - name: Terraform init
         run: >
           terraform init -input=false
-          -backend-config=params/dev/backend.tfvars
+          -backend-config="params/${ENVIRONMENT}/backend.tfvars"
           -backend-config="bucket=${TF_STATE_BUCKET}"
 
       - name: Terraform destroy plan
         run: |
           terraform plan -destroy -input=false -no-color \
-            -var-file=params/dev/terraform.tfvars -out=tfplan
+            -var-file="params/${ENVIRONMENT}/terraform.tfvars" -out=tfplan
           terraform show -no-color tfplan > plan.txt
 
       - name: Show the plan in the run summary
         run: |
           {
-            echo '### Destroy plan to approve (dev)'
+            echo "### Destroy plan to approve (${ENVIRONMENT})"
             echo '```text'
             cat plan.txt
             echo '```'
@@ -87,7 +94,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     # Pauses again for the second approval, after you have read the plan.
-    environment: dev
+    environment: ${{ inputs.environment }}
+    env:
+      ENVIRONMENT: ${{ inputs.environment }}
+      TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
     permissions:
       contents: read
       id-token: write
@@ -110,12 +120,12 @@ jobs:
         uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
           role-to-assume: ${{ vars.AWS_APPLY_ROLE_ARN }}
-          aws-region: us-east-1 # keep equal to region in params/dev
+          aws-region: us-east-1 # keep equal to region in params/<env>
 
       - name: Terraform init
         run: >
           terraform init -input=false
-          -backend-config=params/dev/backend.tfvars
+          -backend-config="params/${ENVIRONMENT}/backend.tfvars"
           -backend-config="bucket=${TF_STATE_BUCKET}"
 
       - name: Get the approved plan

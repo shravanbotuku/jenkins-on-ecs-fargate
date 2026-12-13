@@ -1,31 +1,38 @@
 name: terraform-apply
 
-# Runs only when someone presses "Run workflow" on main. Never on push or merge.
+# Runs only when someone presses "Run workflow" on main and picks an environment.
 #   1. plan:  after a first approval, makes a plan; read it in the run summary.
 #   2. apply: after a second approval, applies that same saved plan.
-# Both jobs run in the "dev" environment, the only place the apply role can be
-# used from a manual run. The read-only plan role is for pull requests only.
+# Both jobs run in the chosen GitHub environment (dev, qa or prod). It holds that
+# account's apply role and state bucket, and its own required reviewers.
 on:
   workflow_dispatch:
+    inputs:
+      environment:
+        description: "Environment (each has its own AWS account)"
+        required: true
+        type: choice
+        options: [dev, qa, prod]
 
 # Two runs at once would fight over the state; queue them instead.
 # terraform-destroy uses the same group.
 concurrency:
-  group: terraform-state-dev
+  group: terraform-state-${{ inputs.environment }}
   cancel-in-progress: false
 
 permissions:
   contents: read
-
-env:
-  TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
 
 jobs:
   plan:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    environment: dev # first approval
+    environment: ${{ inputs.environment }} # first approval
+    env:
+      ENVIRONMENT: ${{ inputs.environment }}
+      # Set in the GitHub environment, so each environment uses its own account.
+      TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
     permissions:
       contents: read
       id-token: write
@@ -48,24 +55,24 @@ jobs:
         uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
           role-to-assume: ${{ vars.AWS_APPLY_ROLE_ARN }}
-          aws-region: us-east-1 # keep equal to region in params/dev
+          aws-region: us-east-1 # keep equal to region in params/<env>
 
       - name: Terraform init
         run: >
           terraform init -input=false
-          -backend-config=params/dev/backend.tfvars
+          -backend-config="params/${ENVIRONMENT}/backend.tfvars"
           -backend-config="bucket=${TF_STATE_BUCKET}"
 
       - name: Terraform plan
         run: |
           terraform plan -input=false -no-color \
-            -var-file=params/dev/terraform.tfvars -out=tfplan
+            -var-file="params/${ENVIRONMENT}/terraform.tfvars" -out=tfplan
           terraform show -no-color tfplan > plan.txt
 
       - name: Show the plan in the run summary
         run: |
           {
-            echo '### Plan to approve (dev)'
+            echo "### Plan to approve (${ENVIRONMENT})"
             echo '```text'
             cat plan.txt
             echo '```'
@@ -85,7 +92,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     # Pauses again for the second approval, after you have read the plan.
-    environment: dev
+    environment: ${{ inputs.environment }}
+    env:
+      ENVIRONMENT: ${{ inputs.environment }}
+      TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
     permissions:
       contents: read
       id-token: write
@@ -108,12 +118,12 @@ jobs:
         uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
           role-to-assume: ${{ vars.AWS_APPLY_ROLE_ARN }}
-          aws-region: us-east-1 # keep equal to region in params/dev
+          aws-region: us-east-1 # keep equal to region in params/<env>
 
       - name: Terraform init
         run: >
           terraform init -input=false
-          -backend-config=params/dev/backend.tfvars
+          -backend-config="params/${ENVIRONMENT}/backend.tfvars"
           -backend-config="bucket=${TF_STATE_BUCKET}"
 
       - name: Get the approved plan

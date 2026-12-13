@@ -40,7 +40,7 @@ this stack creates it (`true`, fresh account) or reuses the existing one (`false
 | Role | Used by | Who can assume it | Permissions |
 |---|---|---|---|
 | `<name>-github-plan` | Plan on pull requests | Only runs triggered by a pull request in this repository (forks get no token) | `ReadOnlyAccess` |
-| `<name>-github-apply` | Manual apply | Only jobs in the GitHub Environment `dev`, which needs a reviewer's approval | `AdministratorAccess` |
+| `<name>-github-apply` | Manual apply, destroy and image builds | Only jobs in this account's GitHub environment (`github_environment`), which needs a reviewer's approval | `AdministratorAccess` |
 
 Limit: `AdministratorAccess` is wide on purpose, because Terraform creates VPCs, KMS keys and IAM
 roles. The approval gate and the trust rule are what protect it. Production would use a narrower
@@ -48,21 +48,32 @@ policy per stack and a separate account.
 
 ## Use
 
-Log in with an AWS profile for the target account, then, from this folder:
+Each environment has its own AWS account, so this stack is applied once in each.
+Log in with an AWS profile for that account, then, from this folder:
 
 ```powershell
-$env:AWS_PROFILE = "<your-profile>"
+$env:AWS_PROFILE = "<profile-of-the-account>"
 terraform init
-terraform apply -var-file=params/dev/terraform.tfvars
+terraform workspace select -or-create <env>   # qa or prod; dev uses the default workspace
+terraform apply -var-file=params/<env>/terraform.tfvars
 ```
+
+The workspace keeps one local state file per account (`terraform.tfstate.d/<env>/`), so the
+accounts never overwrite each other's state. `dev` was applied first, in the default workspace.
 
 Then, in GitHub (**Settings**):
 
-1. **Environments**: create `dev`, add yourself as required reviewer, and limit it to the `main` branch.
-2. **Secrets and variables, Actions, Variables**: add `AWS_PLAN_ROLE_ARN` and `AWS_APPLY_ROLE_ARN` from the outputs, and
-   `TF_STATE_BUCKET` from `state_bucket_name`.
+1. **Environments**: create `<env>`, add required reviewers, limit it to the `main` branch, and add
+   the environment variables `AWS_APPLY_ROLE_ARN` (output `apply_role_arn`) and `TF_STATE_BUCKET`
+   (output `state_bucket_name`).
+2. **Secrets and variables, Actions, Variables**: add the repository variables
+   `AWS_PLAN_ROLE_ARN_<ENV>` and `TF_STATE_BUCKET_<ENV>` (e.g. `AWS_PLAN_ROLE_ARN_QA`).
+   Pull request plans have no GitHub environment, so they read these.
 
-Keep the local `terraform.tfstate` file of this stack somewhere safe. If it is lost, the resources
+`dev` was set up first, with the repository variables `AWS_PLAN_ROLE_ARN`, `AWS_APPLY_ROLE_ARN`
+and `TF_STATE_BUCKET`. They need no change: a job in the `dev` environment falls back to them.
+
+Keep the local state files of this stack somewhere safe. If it is lost, the resources
 still exist and can be brought back with `terraform import`.
 
 To check the code without any AWS access:
