@@ -85,10 +85,11 @@ data "aws_iam_policy_document" "controller" {
     }
   }
 
-  # The plugin tags the task definitions and tasks it creates, which needs TagResource.
+  # The plugin tags the task definitions and tasks it creates. When it reuses an
+  # existing task definition (every build after the first), it reads the tags back.
   statement {
     sid     = "TagAgents"
-    actions = ["ecs:TagResource"]
+    actions = ["ecs:TagResource", "ecs:ListTagsForResource"]
     resources = [
       "arn:aws:ecs:${var.region}:${data.aws_caller_identity.current.account_id}:task-definition/*",
       "arn:aws:ecs:${var.region}:${data.aws_caller_identity.current.account_id}:task/${aws_ecs_cluster.cluster.name}/*",
