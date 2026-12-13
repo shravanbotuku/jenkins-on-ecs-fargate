@@ -1,0 +1,26 @@
+# No defaults on purpose: every value comes from params/<env>/terraform.tfvars.
+
+variable "region" {
+  description = "AWS region for the state bucket."
+  type        = string
+}
+
+variable "name" {
+  description = "Name prefix for the bucket, e.g. \"jenkins-cicd\" gives \"jenkins-cicd-tfstate-<account-id>\"."
+  type        = string
+}
+
+variable "noncurrent_version_days" {
+  description = "Days to keep old versions of a state file before they are deleted. Versions let you roll back a bad state write."
+  type        = number
+}
+
+variable "github_repository" {
+  description = "GitHub repository allowed to assume the CI roles, as \"owner/name\"."
+  type        = string
+}
+
+variable "github_environment" {
+  description = "GitHub Environment whose jobs may assume the apply role. Give that environment a required reviewer."
+  type        = string
+}
