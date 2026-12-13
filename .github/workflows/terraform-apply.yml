@@ -1,8 +1,10 @@
 name: terraform-apply
 
 # Runs only when someone presses "Run workflow" on main. Never on push or merge.
-#   1. plan:  makes a plan with the read-only role; read it in the run summary.
-#   2. apply: waits for approval in the "dev" environment, then applies that same plan.
+#   1. plan:  after a first approval, makes a plan; read it in the run summary.
+#   2. apply: after a second approval, applies that same saved plan.
+# Both jobs run in the "dev" environment, the only place the apply role can be
+# used from a manual run. The read-only plan role is for pull requests only.
 on:
   workflow_dispatch:
 
@@ -23,6 +25,7 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    environment: dev # first approval
     permissions:
       contents: read
       id-token: write
@@ -41,10 +44,10 @@ jobs:
           terraform_version: 1.14.0
           terraform_wrapper: false
 
-      - name: Log in to AWS (read-only plan role)
+      - name: Log in to AWS (apply role)
         uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
-          role-to-assume: ${{ vars.AWS_PLAN_ROLE_ARN }}
+          role-to-assume: ${{ vars.AWS_APPLY_ROLE_ARN }}
           aws-region: us-east-1 # keep equal to region in params/dev
 
       - name: Terraform init
@@ -53,10 +56,9 @@ jobs:
           -backend-config=params/dev/backend.tfvars
           -backend-config="bucket=${TF_STATE_BUCKET}"
 
-      # -lock=false because the read-only role cannot write the state lock file.
       - name: Terraform plan
         run: |
-          terraform plan -input=false -lock=false -no-color \
+          terraform plan -input=false -no-color \
             -var-file=params/dev/terraform.tfvars -out=tfplan
           terraform show -no-color tfplan > plan.txt
 
@@ -82,8 +84,7 @@ jobs:
     needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    # The job pauses here until a required reviewer approves. The apply role
-    # can only be assumed by jobs in this environment.
+    # Pauses again for the second approval, after you have read the plan.
     environment: dev
     permissions:
       contents: read

@@ -39,16 +39,12 @@ data "aws_iam_policy_document" "github_plan_trust" {
       values   = ["sts.amazonaws.com"]
     }
 
-    # Only two kinds of run: a pull request in this repository (the plan comment),
-    # or a manual run on main (the plan that is shown before an apply is approved).
+    # Only workflow runs triggered by a pull request in this repository.
     # Pull requests from forks get no token at all, so strangers cannot use this role.
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values = [
-        "repo:${var.github_repository}:pull_request",
-        "repo:${var.github_repository}:ref:refs/heads/main",
-      ]
+      values   = ["repo:${var.github_repository}:pull_request"]
     }
   }
 }
