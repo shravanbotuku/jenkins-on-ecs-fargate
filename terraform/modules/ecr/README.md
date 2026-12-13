@@ -15,6 +15,6 @@ module "ecr" {
   source       = "../modules/ecr"
   name_prefix  = "jenkins-cicd"
   repositories = ["jenkins-controller", "jenkins-agent"]
-  kms_key_arn  = module.kms.key_arns["shared"]
+  kms_key_arn  = aws_kms_key.platform.arn
 }
 ```

@@ -21,16 +21,6 @@ variable "single_nat_gateway" {
   type        = bool
 }
 
-variable "kms_keys" {
-  description = "KMS keys to create. Must include \"shared\". Add a name, such as \"qa\", for each environment that needs its own key."
-  type        = list(string)
-
-  validation {
-    condition     = contains(var.kms_keys, "shared")
-    error_message = "kms_keys must include \"shared\"."
-  }
-}
-
 variable "ecr_repositories" {
   description = "Image repositories to create."
   type        = list(string)
@@ -44,4 +34,39 @@ variable "ecr_force_delete" {
 variable "log_retention_days" {
   description = "Days to keep the logs, e.g. 7, 30 or 90."
   type        = number
+}
+
+variable "environment" {
+  description = "The environment this Jenkins serves. Each environment has its own Jenkins and its own AWS account."
+  type        = string
+
+  validation {
+    condition     = contains(["dev", "qa", "prod"], var.environment)
+    error_message = "environment must be dev, qa or prod."
+  }
+}
+
+variable "jenkins_hostname" {
+  description = "Address where Jenkins is served, e.g. \"jenkins.example.com\"."
+  type        = string
+}
+
+variable "image_tag" {
+  description = "Tag of the controller and agent images to run."
+  type        = string
+}
+
+variable "controller_desired_count" {
+  description = "Number of controller tasks: 1 to run Jenkins, 0 to stop it. Keep it 0 until the images are pushed."
+  type        = number
+}
+
+variable "agent_capacity_provider" {
+  description = "Where build agents run: FARGATE_SPOT (cheaper, AWS can stop a task) or FARGATE."
+  type        = string
+
+  validation {
+    condition     = contains(["FARGATE", "FARGATE_SPOT"], var.agent_capacity_provider)
+    error_message = "agent_capacity_provider must be FARGATE or FARGATE_SPOT."
+  }
 }

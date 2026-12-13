@@ -43,7 +43,7 @@ module "network" {
   name                 = "jenkins-cicd"
   vpc_cidr             = "10.20.0.0/16"
   single_nat_gateway   = true
-  flow_log_kms_key_arn = module.kms.key_arns["shared"]
+  flow_log_kms_key_arn = aws_kms_key.platform.arn
 }
 ```
 

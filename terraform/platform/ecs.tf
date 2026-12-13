@@ -23,11 +23,11 @@ resource "aws_ecs_cluster_capacity_providers" "capacity" {
 resource "aws_cloudwatch_log_group" "controller" {
   name              = "/ecs/${var.name}/controller"
   retention_in_days = var.log_retention_days
-  kms_key_id        = module.kms.key_arns["shared"]
+  kms_key_id        = aws_kms_key.platform.arn
 }
 
 resource "aws_cloudwatch_log_group" "agents" {
   name              = "/ecs/${var.name}/agents"
   retention_in_days = var.log_retention_days
-  kms_key_id        = module.kms.key_arns["shared"]
+  kms_key_id        = aws_kms_key.platform.arn
 }

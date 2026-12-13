@@ -1,27 +1,20 @@
-data "aws_caller_identity" "current" {}
-
-data "aws_region" "current" {}
-
-# One KMS key for each name in the list. A separate key per environment means a
-# role that can decrypt "qa" data cannot decrypt "prod" data.
-resource "aws_kms_key" "key" {
-  for_each = toset(var.keys)
-
-  description             = "${var.name_prefix}-${each.key}"
+# One KMS key for this environment. It encrypts the logs, the Jenkins disk (EFS),
+# the images (ECR) and the VPC flow logs. Each environment has its own account,
+# so it also has its own key.
+resource "aws_kms_key" "platform" {
+  description             = var.name
   enable_key_rotation     = true
   deletion_window_in_days = 7 # the shortest wait AWS allows
-  policy                  = data.aws_iam_policy_document.key_policy.json
+  policy                  = data.aws_iam_policy_document.kms.json
 }
 
-resource "aws_kms_alias" "alias" {
-  for_each = aws_kms_key.key
-
-  name          = "alias/${var.name_prefix}-${each.key}"
-  target_key_id = each.value.key_id
+resource "aws_kms_alias" "platform" {
+  name          = "alias/${var.name}"
+  target_key_id = aws_kms_key.platform.key_id
 }
 
 # In a key policy, "*" as the resource means "this key".
-data "aws_iam_policy_document" "key_policy" {
+data "aws_iam_policy_document" "kms" {
   # Lets IAM in this account decide who can use the key.
   # Without this statement, nobody could manage the key.
   statement {
@@ -45,13 +38,13 @@ data "aws_iam_policy_document" "key_policy" {
 
     principals {
       type        = "Service"
-      identifiers = ["logs.${data.aws_region.current.region}.amazonaws.com"]
+      identifiers = ["logs.${var.region}.amazonaws.com"]
     }
 
     condition {
       test     = "ArnLike"
       variable = "kms:EncryptionContext:aws:logs:arn"
-      values   = ["arn:aws:logs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:log-group:*"]
+      values   = ["arn:aws:logs:${var.region}:${data.aws_caller_identity.current.account_id}:log-group:*"]
     }
   }
 }
