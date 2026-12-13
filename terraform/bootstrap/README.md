@@ -34,6 +34,9 @@ its own state in a local file (`terraform.tfstate`, gitignored).
 For each workflow run, GitHub signs a short-lived token. AWS checks it against the trust
 rules and returns temporary credentials. No access key is stored anywhere.
 
+An account can have only one GitHub OIDC provider, so `create_github_oidc_provider` decides whether
+this stack creates it (`true`, fresh account) or reuses the existing one (`false`).
+
 | Role | Used by | Who can assume it | Permissions |
 |---|---|---|---|
 | `<name>-github-plan` | Plan on pull requests | Only runs triggered by a pull request in this repository (forks get no token) | `ReadOnlyAccess` |
