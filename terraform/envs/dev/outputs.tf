@@ -1,0 +1,24 @@
+output "vpc_id" {
+  description = "ID of the VPC."
+  value       = module.network.vpc_id
+}
+
+output "public_subnet_ids" {
+  description = "Public subnet IDs, where the ALB will run."
+  value       = module.network.public_subnet_ids
+}
+
+output "private_subnet_ids" {
+  description = "Private subnet IDs, where the controller and agents will run."
+  value       = module.network.private_subnet_ids
+}
+
+output "kms_key_arn" {
+  description = "ARN of the platform KMS key."
+  value       = aws_kms_key.platform.arn
+}
+
+output "ecr_repository_urls" {
+  description = "Push/pull URL of each image repository."
+  value       = module.ecr.repository_urls
+}
