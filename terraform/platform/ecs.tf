@@ -1,7 +1,6 @@
 # The cluster that runs Jenkins and its build agents.
 # It uses Fargate only, so there are no servers to manage.
 resource "aws_ecs_cluster" "cluster" {
-  #checkov:skip=CKV_AWS_65:Container Insights bills per metric, and the logs are enough here.
   name = var.name
 }
 

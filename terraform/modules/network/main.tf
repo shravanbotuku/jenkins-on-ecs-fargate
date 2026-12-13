@@ -4,7 +4,6 @@ data "aws_caller_identity" "current" {}
 
 # Zones in the region, skipping Local Zones that need an opt-in.
 data "aws_availability_zones" "available" {
-  #checkov:skip=CKV_AWS_394:Only the first two zones are used.
   state = "available"
 
   filter {

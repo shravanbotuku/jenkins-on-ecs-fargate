@@ -20,9 +20,6 @@ resource "aws_acm_certificate_validation" "jenkins" {
 }
 
 resource "aws_lb" "jenkins" {
-  #checkov:skip=CKV_AWS_91:Access logs need an extra bucket. Left out to keep this simple.
-  #checkov:skip=CKV_AWS_150:Deletion protection would block the daily destroy.
-  #checkov:skip=CKV2_AWS_28:A WAF costs extra and is not needed for this project.
   name                       = var.name
   load_balancer_type         = "application"
   subnets                    = module.network.public_subnet_ids

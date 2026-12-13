@@ -2,7 +2,6 @@
 # It is destroyed with everything else each day. JCasC rebuilds the config,
 # so only the build history is lost.
 resource "aws_efs_file_system" "jenkins_home" {
-  #checkov:skip=CKV2_AWS_18:No backups. The config is rebuilt from code, and build history is not needed.
   encrypted  = true
   kms_key_id = aws_kms_key.platform.arn
 
