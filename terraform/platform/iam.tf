@@ -85,6 +85,16 @@ data "aws_iam_policy_document" "controller" {
     }
   }
 
+  # The plugin tags the task definitions and tasks it creates, which needs TagResource.
+  statement {
+    sid     = "TagAgents"
+    actions = ["ecs:TagResource"]
+    resources = [
+      "arn:aws:ecs:${var.region}:${data.aws_caller_identity.current.account_id}:task-definition/*",
+      "arn:aws:ecs:${var.region}:${data.aws_caller_identity.current.account_id}:task/${aws_ecs_cluster.cluster.name}/*",
+    ]
+  }
+
   # Stop and look at agents, but only in this cluster.
   statement {
     sid       = "StopAndDescribeAgents"
