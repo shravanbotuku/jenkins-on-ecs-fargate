@@ -1,0 +1,66 @@
+name: build-images
+
+# Builds the controller and agent images and pushes them to the ECR of the
+# chosen environment's account. Runs only when someone presses "Run workflow"
+# on main, after an approval in that GitHub environment.
+# Apply the platform stack first, so the ECR repositories exist.
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Environment whose account gets the images"
+        required: true
+        type: choice
+        options: [dev, qa, prod]
+      tag:
+        description: "Image tag, e.g. v1. Use the same value as image_tag in params/<env>/terraform.tfvars."
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: ${{ inputs.environment }}
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      TAG: ${{ inputs.tag }}
+      PREFIX: jenkins-cicd # keep equal to name in params/<env>
+    defaults:
+      run:
+        working-directory: jenkins-platform
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Log in to AWS (apply role)
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ vars.AWS_APPLY_ROLE_ARN }}
+          aws-region: us-east-1 # keep equal to region in params/<env>
+
+      - name: Log in to ECR
+        run: |
+          REGISTRY="$(aws sts get-caller-identity --query Account --output text).dkr.ecr.us-east-1.amazonaws.com"
+          echo "REGISTRY=${REGISTRY}" >> "$GITHUB_ENV"
+          aws ecr get-login-password | docker login --username AWS --password-stdin "${REGISTRY}"
+
+      - name: Build and push the controller image
+        run: |
+          IMAGE="${REGISTRY}/${PREFIX}/jenkins-controller:${TAG}"
+          docker build -f controller/Dockerfile -t "${IMAGE}" .
+          docker push "${IMAGE}"
+
+      - name: Build and push the agent image
+        run: |
+          IMAGE="${REGISTRY}/${PREFIX}/jenkins-agent:${TAG}"
+          docker build -f agent/Dockerfile -t "${IMAGE}" .
+          docker push "${IMAGE}"

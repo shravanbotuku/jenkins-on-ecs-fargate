@@ -1,0 +1,23 @@
+jenkins:
+  systemMessage: "Jenkins ${ENVIRONMENT} (reference implementation on ECS Fargate)"
+  # The controller runs no builds. Agents do.
+  numExecutors: 0
+
+  # One local admin account for emergencies ("break-glass").
+  # Its password is stored in Secrets Manager and given to the task by ECS.
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: "admin"
+          password: "${BREAK_GLASS_PASSWORD}"
+
+  # Only signed-in users can use Jenkins. Nothing is visible without signing in.
+  # Roles per team come later, together with single sign-on.
+  authorizationStrategy:
+    loggedInUsersCanDoAnything:
+      allowAnonymousRead: false
+
+unclassified:
+  location:
+    url: "${JENKINS_URL}"
