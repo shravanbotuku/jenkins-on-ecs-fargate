@@ -1,22 +1,22 @@
 data "aws_caller_identity" "current" {}
 
 locals {
-  # The account ID makes the name globally unique without storing it in Git:
-  # S3 bucket names are shared by every AWS account in the world.
+  # Bucket names are shared by all AWS accounts. Adding the account ID makes the
+  # name unique, and keeps the ID out of Git because it is looked up at run time.
   state_bucket_name = "${var.name}-tfstate-${data.aws_caller_identity.current.account_id}"
 }
 
 resource "aws_s3_bucket" "state" {
   bucket = local.state_bucket_name
 
-  # Losing this bucket means losing track of everything Terraform built, so
-  # `terraform destroy` must fail here. Removing the bucket is a deliberate manual act.
+  # If this bucket is lost, Terraform forgets everything it built.
+  # So "terraform destroy" refuses to delete it.
   lifecycle {
     prevent_destroy = true
   }
 }
 
-# Every save of a state file keeps the old copy, so a bad write can be rolled back.
+# Keeps every old version of the state file, so a bad write can be undone.
 resource "aws_s3_bucket_versioning" "state" {
   bucket = aws_s3_bucket.state.id
 
@@ -25,8 +25,8 @@ resource "aws_s3_bucket_versioning" "state" {
   }
 }
 
-# Encrypted at rest with the S3-managed key. The platform KMS key is created by
-# the stack that needs this bucket, so it cannot encrypt the bucket itself.
+# Encrypts the state file. It uses the default S3 key, because our own KMS key
+# is created later by the platform stack, which needs this bucket first.
 resource "aws_s3_bucket_server_side_encryption_configuration" "state" {
   bucket = aws_s3_bucket.state.id
 
@@ -38,7 +38,7 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "state" {
   }
 }
 
-# State files can contain secrets, so the bucket can never be made public.
+# The state file can contain secrets, so the bucket can never be public.
 resource "aws_s3_bucket_public_access_block" "state" {
   bucket = aws_s3_bucket.state.id
 
@@ -48,7 +48,7 @@ resource "aws_s3_bucket_public_access_block" "state" {
   restrict_public_buckets = true
 }
 
-# Turns off object ACLs: the bucket owner owns every object, and only IAM decides access.
+# Turns off per-object ACLs, so only IAM decides who has access.
 resource "aws_s3_bucket_ownership_controls" "state" {
   bucket = aws_s3_bucket.state.id
 
@@ -57,11 +57,11 @@ resource "aws_s3_bucket_ownership_controls" "state" {
   }
 }
 
-# Old versions are deleted after a while so the bucket does not grow forever.
+# Deletes old versions after a while, so the bucket does not grow forever.
 resource "aws_s3_bucket_lifecycle_configuration" "state" {
   bucket = aws_s3_bucket.state.id
 
-  # Versioning must be on before a rule can mention noncurrent versions.
+  # Versioning must be on before this rule can apply.
   depends_on = [aws_s3_bucket_versioning.state]
 
   rule {
@@ -80,7 +80,7 @@ resource "aws_s3_bucket_lifecycle_configuration" "state" {
   }
 }
 
-# Refuse any request that does not use HTTPS.
+# Refuses every request that does not use HTTPS.
 data "aws_iam_policy_document" "state_bucket_policy" {
   statement {
     sid       = "DenyInsecureTransport"
@@ -105,6 +105,6 @@ resource "aws_s3_bucket_policy" "state" {
   bucket = aws_s3_bucket.state.id
   policy = data.aws_iam_policy_document.state_bucket_policy.json
 
-  # Apply the public-access block first so the two never race.
+  # Block public access first, then add the policy.
   depends_on = [aws_s3_bucket_public_access_block.state]
 }

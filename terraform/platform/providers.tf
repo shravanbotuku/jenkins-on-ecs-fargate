@@ -1,8 +1,7 @@
 provider "aws" {
   region = var.region
 
-  # Added to every taggable resource, so cost reports and the teardown check
-  # can find everything this stack created.
+  # Tags added to every resource, so everything this stack created is easy to find.
   default_tags {
     tags = {
       Project   = "jenkins-on-ecs-fargate"

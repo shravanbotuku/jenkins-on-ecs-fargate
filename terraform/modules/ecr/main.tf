@@ -1,15 +1,15 @@
-# Every repository gets the same rules, so a new one cannot be created without them.
+# Every repository gets the same rules.
 resource "aws_ecr_repository" "repository" {
   for_each = toset(var.repositories)
 
   name = "${var.name_prefix}/${each.key}"
 
-  # A pushed tag always points to the same image; "v1.2.0" can never be overwritten.
+  # A tag such as "v1.2.0" can never be overwritten with a different image.
   image_tag_mutability = "IMMUTABLE"
 
   force_delete = var.force_delete
 
-  # Check every pushed image for known vulnerabilities (CVEs).
+  # Scans every pushed image for known vulnerabilities.
   image_scanning_configuration {
     scan_on_push = true
   }
@@ -20,7 +20,7 @@ resource "aws_ecr_repository" "repository" {
   }
 }
 
-# ECR storage is billed per GB, so old images expire automatically.
+# Storage is billed per GB, so old images are deleted automatically.
 resource "aws_ecr_lifecycle_policy" "lifecycle" {
   for_each = aws_ecr_repository.repository
 

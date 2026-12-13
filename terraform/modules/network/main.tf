@@ -2,9 +2,9 @@ data "aws_region" "current" {}
 
 data "aws_caller_identity" "current" {}
 
-# Only zones that need no opt-in, so the module works in any account.
+# Zones in the region, skipping Local Zones that need an opt-in.
 data "aws_availability_zones" "available" {
-  #checkov:skip=CKV_AWS_394:The result is sliced to the first two zones, so the module never depends on a zone count that varies.
+  #checkov:skip=CKV_AWS_394:Only the first two zones are used.
   state = "available"
 
   filter {
@@ -14,46 +14,38 @@ data "aws_availability_zones" "available" {
 }
 
 locals {
-  # Two AZs: enough to survive the loss of one data centre, and the cheapest layout that does.
+  # Two zones: the site keeps running if one zone fails.
   az_count = 2
   azs      = slice(data.aws_availability_zones.available.names, 0, local.az_count)
 
-  # Fixed layout inside the /16 (example values for 10.20.0.0/16):
-  #   public   /24 at index 0..1   -> 10.20.0.0/24,  10.20.1.0/24
-  #   private  /22 at index 4..5   -> 10.20.16.0/22, 10.20.20.0/22
-  #   database /24 at index 32..33 -> 10.20.32.0/24, 10.20.33.0/24
-  # Private subnets are larger because every Fargate task (controller, agents,
-  # services) takes one IP. The gaps leave room for new tiers later.
-  public_subnet_cidrs   = [for i in range(local.az_count) : cidrsubnet(var.vpc_cidr, 8, i)]
-  private_subnet_cidrs  = [for i in range(local.az_count) : cidrsubnet(var.vpc_cidr, 6, 4 + i)]
-  database_subnet_cidrs = var.enable_database_subnets ? [for i in range(local.az_count) : cidrsubnet(var.vpc_cidr, 8, 32 + i)] : []
+  # Subnets are cut from the VPC range. For 10.20.0.0/16:
+  #   public  /24: 10.20.0.0/24,  10.20.1.0/24
+  #   private /22: 10.20.16.0/22, 10.20.20.0/22 (bigger, because every Fargate task uses an IP)
+  public_subnet_cidrs  = [for i in range(local.az_count) : cidrsubnet(var.vpc_cidr, 8, i)]
+  private_subnet_cidrs = [for i in range(local.az_count) : cidrsubnet(var.vpc_cidr, 6, 4 + i)]
 
   nat_count = var.single_nat_gateway ? 1 : local.az_count
-
-  tags = merge(var.tags, { Module = "network" })
 }
 
 resource "aws_vpc" "vpc" {
   cidr_block = var.vpc_cidr
 
-  # Both are needed for Cloud Map private DNS, EFS mount names and
-  # interface endpoints with private DNS.
+  # Needed for private DNS names (Cloud Map, EFS).
   enable_dns_support   = true
   enable_dns_hostnames = true
 
-  tags = merge(local.tags, { Name = "${var.name}-vpc" })
+  tags = { Name = "${var.name}-vpc" }
 }
 
-# Take over the default security group and remove all its rules, so nothing
-# can be launched into an open-by-default group by accident.
+# Removes all rules from the VPC's default security group, so nothing can use it by mistake.
 resource "aws_default_security_group" "default" {
   vpc_id = aws_vpc.vpc.id
 
-  tags = merge(local.tags, { Name = "${var.name}-default-sg-do-not-use" })
+  tags = { Name = "${var.name}-default-do-not-use" }
 }
 
 resource "aws_internet_gateway" "igw" {
   vpc_id = aws_vpc.vpc.id
 
-  tags = merge(local.tags, { Name = "${var.name}-igw" })
+  tags = { Name = "${var.name}-igw" }
 }

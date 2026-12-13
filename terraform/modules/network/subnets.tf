@@ -1,4 +1,4 @@
-# Public tier: only load balancers and NAT gateways live here.
+# Public subnets: only the load balancer and the NAT gateway live here.
 resource "aws_subnet" "public" {
   count = local.az_count
 
@@ -6,18 +6,13 @@ resource "aws_subnet" "public" {
   cidr_block        = local.public_subnet_cidrs[count.index]
   availability_zone = local.azs[count.index]
 
-  # Nothing in this design needs a public IP except the NAT EIPs,
-  # which are attached explicitly.
+  # Nothing here gets a public IP automatically.
   map_public_ip_on_launch = false
 
-  tags = merge(local.tags, {
-    Name = "${var.name}-public-${local.azs[count.index]}"
-    Tier = "public"
-  })
+  tags = { Name = "${var.name}-public-${local.azs[count.index]}" }
 }
 
-# Private tier: Jenkins controller, agents, EFS and application services.
-# Outbound internet only, through NAT.
+# Private subnets: Jenkins, the build agents and EFS. They reach the internet only through NAT.
 resource "aws_subnet" "private" {
   count = local.az_count
 
@@ -25,33 +20,5 @@ resource "aws_subnet" "private" {
   cidr_block        = local.private_subnet_cidrs[count.index]
   availability_zone = local.azs[count.index]
 
-  tags = merge(local.tags, {
-    Name = "${var.name}-private-${local.azs[count.index]}"
-    Tier = "private"
-  })
-}
-
-# Database tier: no route to or from the internet at all.
-resource "aws_subnet" "database" {
-  count = length(local.database_subnet_cidrs)
-
-  vpc_id            = aws_vpc.vpc.id
-  cidr_block        = local.database_subnet_cidrs[count.index]
-  availability_zone = local.azs[count.index]
-
-  tags = merge(local.tags, {
-    Name = "${var.name}-database-${local.azs[count.index]}"
-    Tier = "database"
-  })
-}
-
-# Ready for a future RDS/Aurora instance: db_subnet_group_name = module.network.db_subnet_group_name
-resource "aws_db_subnet_group" "database" {
-  count = var.enable_database_subnets ? 1 : 0
-
-  name        = "${var.name}-database"
-  description = "Isolated database subnets for ${var.name}"
-  subnet_ids  = aws_subnet.database[*].id
-
-  tags = merge(local.tags, { Name = "${var.name}-database" })
+  tags = { Name = "${var.name}-private-${local.azs[count.index]}" }
 }

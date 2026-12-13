@@ -1,14 +1,14 @@
 output "state_bucket_name" {
-  description = "Pass this to the platform stack: terraform init -backend-config=\"bucket=<this value>\"."
+  description = "Name of the state bucket. Pass it to the platform stack when running terraform init."
   value       = aws_s3_bucket.state.bucket
 }
 
 output "plan_role_arn" {
-  description = "Role for pull-request plans. Store it as the GitHub repository variable AWS_PLAN_ROLE_ARN."
+  description = "Role for pull request plans. Save it as the GitHub variable AWS_PLAN_ROLE_ARN."
   value       = aws_iam_role.plan.arn
 }
 
 output "apply_role_arn" {
-  description = "Role for the manual apply. Store it as the GitHub repository variable AWS_APPLY_ROLE_ARN."
+  description = "Role for apply and destroy. Save it as the GitHub variable AWS_APPLY_ROLE_ARN."
   value       = aws_iam_role.apply.arn
 }

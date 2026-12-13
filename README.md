@@ -6,7 +6,7 @@ A reference implementation of a secure, ephemeral Jenkins platform on AWS ECS Fa
 
 ## What this will contain
 
-- **Network:** VPC with public, private and isolated database subnets, NAT, VPC endpoints and flow logs.
+- **Network:** VPC with public and private subnets, a NAT gateway, a free S3 endpoint and flow logs.
 - **Jenkins controller:** a single Fargate task with `JENKINS_HOME` on encrypted EFS, behind an HTTPS ALB, registered in Cloud Map.
 - **Short-lived agents:** one Fargate agent template, task role and security group per environment (`dev`, `qa`, `uat`, `prod`).
 - **Least-privilege IAM:** the controller can only launch agents. Each environment's agent reads only its own secrets and assumes only its own deploy role.
