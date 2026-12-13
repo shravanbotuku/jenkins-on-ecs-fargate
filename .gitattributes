@@ -1,4 +1,4 @@
-# Normalise line endings (the repo is edited from Windows and WSL).
+# Normalise line endings to LF (the repo is edited on Windows; CI runs on Linux).
 * text=auto eol=lf
 
 *.sh       text eol=lf

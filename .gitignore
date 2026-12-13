@@ -40,6 +40,7 @@ credentials
 .aws/
 
 # Private notes must never land in this public repo.
+CLAUDE.md
 docs/private/
 *.private.md
 
