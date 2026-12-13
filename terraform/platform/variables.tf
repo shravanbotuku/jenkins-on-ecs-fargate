@@ -40,3 +40,8 @@ variable "ecr_force_delete" {
   description = "true: destroy also deletes repositories that still hold images. Fine for dev, not for prod."
   type        = bool
 }
+
+variable "log_retention_days" {
+  description = "Days to keep the logs, e.g. 7, 30 or 90."
+  type        = number
+}

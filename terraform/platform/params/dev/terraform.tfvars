@@ -10,3 +10,5 @@ kms_keys = ["shared"]
 
 ecr_repositories = ["jenkins-controller", "jenkins-agent"]
 ecr_force_delete = true # dev is torn down after each session; keep false anywhere images matter
+
+log_retention_days = 7 # dev is torn down often, so a week is enough

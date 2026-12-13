@@ -7,6 +7,7 @@ so adding an environment means adding a params folder, not copying code.
 | File | What it does |
 |---|---|
 | `main.tf` | Calls the `kms`, `network` and `ecr` modules |
+| `ecs.tf` | The ECS cluster (Fargate and Fargate Spot) and the log groups for the controller and agents |
 | `variables.tf` | The settings of an environment. None has a default: every value comes from `params/<env>/terraform.tfvars` |
 | `providers.tf` | Region and default tags |
 | `outputs.tf` | IDs that later steps use |
