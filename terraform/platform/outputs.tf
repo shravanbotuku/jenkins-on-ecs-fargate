@@ -13,9 +13,9 @@ output "private_subnet_ids" {
   value       = module.network.private_subnet_ids
 }
 
-output "kms_key_arn" {
-  description = "ARN of the platform KMS key."
-  value       = aws_kms_key.platform.arn
+output "shared_kms_key_arn" {
+  description = "ARN of the shared KMS key."
+  value       = module.kms.key_arns["shared"]
 }
 
 output "ecr_repository_urls" {

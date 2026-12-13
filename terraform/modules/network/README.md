@@ -1,6 +1,6 @@
 # network module
 
-Builds the VPC for the platform: three subnet tiers across 2–3 AZs, NAT, routing, a locked-down database tier, VPC endpoints and flow logs.
+Builds the VPC for the platform: three subnet tiers across 2 AZs, NAT, routing, a locked-down database tier, VPC endpoints and flow logs.
 
 ## Layout
 
@@ -29,9 +29,9 @@ flowchart TB
 |---|---|---|---|
 | Public | `10.20.0.0/24`, `10.20.1.0/24` | `0.0.0.0/0` → IGW | ALBs, NAT gateways |
 | Private | `10.20.16.0/22`, `10.20.20.0/22` | `0.0.0.0/0` → NAT | Jenkins controller and agents, EFS, app services |
-| Database | `10.20.32.0/24`, `10.20.33.0/24` | local only | RDS / Aurora / ElastiCache |
+| Database | `10.20.32.0/24`, `10.20.33.0/24` | local only | RDS / Aurora (future) |
 
-Subnets are computed with `cidrsubnet()` from `vpc_cidr`, so `az_count = 3` adds the third subnet of each tier with no hand-written CIDRs.
+Subnets are computed with `cidrsubnet()` from `vpc_cidr`, so there are no hand-written CIDRs.
 
 ## Design choices
 
@@ -39,7 +39,7 @@ Subnets are computed with `cidrsubnet()` from `vpc_cidr`, so `az_count = 3` adds
 |---|---|
 | Private subnets are `/22` | Every Fargate task takes an IP; parallel agents need room. |
 | One NAT by default | Saves cost. `single_nat_gateway = false` gives one NAT and route table per AZ, so an AZ failure stays inside that AZ. |
-| Database NACL; default NACL elsewhere | Security groups filter the public and private tiers. The database tier also gets a NACL that admits only `database_ports` from the private subnets, so the public tier can never reach a database even if a security group is wrong. |
+| Database NACL; default NACL elsewhere | Security groups filter the public and private tiers. The database tier also gets a NACL that admits only the PostgreSQL and MySQL ports from the private subnets, so the public tier can never reach a database even if a security group is wrong. |
 | Default security group emptied | Nothing can be launched into an open-by-default group by accident. |
 | S3 gateway endpoint always on | It is free, and ECR image layers come from S3, so image pulls mostly skip the NAT. |
 | Interface endpoints opt-in | Each one bills per hour per AZ. Turn them on to keep ECR, Logs, Secrets Manager, STS and ECS traffic off the NAT. |
@@ -49,13 +49,12 @@ Subnets are computed with `cidrsubnet()` from `vpc_cidr`, so `az_count = 3` adds
 
 ```hcl
 module "network" {
-  source = "../../modules/network"
+  source = "../modules/network"
 
   name                 = "platform"
   vpc_cidr             = "10.20.0.0/16"
-  az_count             = 2
   single_nat_gateway   = true
-  flow_log_kms_key_arn = module.kms.key_arn
+  flow_log_kms_key_arn = module.kms.key_arns["shared"]
 }
 ```
 
@@ -70,7 +69,7 @@ terraform test
 
 The tests check:
 
-- the subnet CIDR layout for 2 and 3 AZs
+- the subnet CIDR layout across 2 AZs
 - the NAT and route table count for single and per-AZ NAT
 - that the database tier has no internet route and that its NACL admits only the private subnets
 - that optional tiers can be turned off
@@ -102,7 +101,6 @@ No modules.
 | [aws_db_subnet_group.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/db_subnet_group) | resource |
 | [aws_default_security_group.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/default_security_group) | resource |
 | [aws_eip.nat](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/eip) | resource |
-| [aws_elasticache_subnet_group.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/elasticache_subnet_group) | resource |
 | [aws_flow_log.this](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/flow_log) | resource |
 | [aws_iam_role.flow_logs](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role) | resource |
 | [aws_iam_role_policy.flow_logs](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/iam_role_policy) | resource |
@@ -138,14 +136,10 @@ No modules.
 | Name | Description | Type | Default | Required |
 | ---- | ----------- | ---- | ------- | :------: |
 | name | Name prefix for every resource, e.g. "platform". | `string` | n/a | yes |
-| availability\_zones | Optional exact zone names to use (e.g. ["us-east-1a", "us-east-1b"]). Length must equal az\_count. null picks the first az\_count available zones. | `list(string)` | `null` | no |
-| az\_count | Number of availability zones to spread subnets across (2 or 3). | `number` | `2` | no |
-| create\_elasticache\_subnet\_group | Also create an ElastiCache subnet group on the database subnets. | `bool` | `false` | no |
-| database\_ports | TCP ports the database NACL accepts from the private (app) subnets. | `list(number)` | <pre>[<br/>  5432,<br/>  3306,<br/>  6379<br/>]</pre> | no |
 | enable\_database\_subnets | Create the isolated database subnet tier (no internet route) and an RDS subnet group. | `bool` | `true` | no |
 | enable\_flow\_logs | Send VPC Flow Logs (all traffic) to CloudWatch Logs. | `bool` | `true` | no |
 | enable\_interface\_endpoints | Create interface VPC endpoints (billed per hour per AZ). The S3 gateway endpoint is always created because it is free. | `bool` | `false` | no |
-| flow\_log\_kms\_key\_arn | KMS key ARN to encrypt the flow log group. The root passes the platform key; null uses CloudWatch's default encryption. | `string` | `null` | no |
+| flow\_log\_kms\_key\_arn | KMS key ARN to encrypt the flow log group. The root passes the shared key; null uses CloudWatch's default encryption. | `string` | `null` | no |
 | flow\_log\_retention\_days | Retention for the flow log group, in days. | `number` | `365` | no |
 | interface\_endpoints | AWS service short names for interface endpoints, used when enable\_interface\_endpoints is true. | `list(string)` | <pre>[<br/>  "ecr.api",<br/>  "ecr.dkr",<br/>  "logs",<br/>  "secretsmanager",<br/>  "sts",<br/>  "ecs"<br/>]</pre> | no |
 | single\_nat\_gateway | true = one NAT gateway shared by all AZs (cheaper, single point of failure). false = one NAT per AZ. | `bool` | `true` | no |
@@ -161,7 +155,6 @@ No modules.
 | database\_subnet\_cidrs | Database subnet CIDR blocks. |
 | database\_subnet\_ids | Isolated database subnet IDs (empty when the tier is disabled). |
 | db\_subnet\_group\_name | RDS subnet group name, or null when the database tier is disabled. |
-| elasticache\_subnet\_group\_name | ElastiCache subnet group name, or null when not created. |
 | endpoints\_security\_group\_id | Security group of the interface endpoints, or null when they are disabled. |
 | flow\_log\_group\_name | CloudWatch log group receiving VPC Flow Logs, or null when disabled. |
 | nat\_public\_ips | Public IPs of the NAT gateways (useful for allow-lists on third-party APIs). |

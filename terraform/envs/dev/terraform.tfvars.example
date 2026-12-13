@@ -1,7 +1,0 @@
-# Copy to terraform.tfvars (gitignored) to override the defaults:
-#   Copy-Item terraform.tfvars.example terraform.tfvars
-
-region = "us-east-1"
-name   = "platform"
-
-ecr_repositories = ["jenkins-controller", "jenkins-agent"]

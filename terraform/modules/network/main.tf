@@ -3,9 +3,8 @@ data "aws_region" "current" {}
 data "aws_caller_identity" "current" {}
 
 # Only zones that need no opt-in, so the module works in any account.
-# Used only when var.availability_zones is not set.
 data "aws_availability_zones" "available" {
-  #checkov:skip=CKV_AWS_394:Result is sliced to az_count, and callers can pin exact zones with var.availability_zones.
+  #checkov:skip=CKV_AWS_394:The result is sliced to the first two zones, so the module never depends on a zone count that varies.
   state = "available"
 
   filter {
@@ -15,20 +14,21 @@ data "aws_availability_zones" "available" {
 }
 
 locals {
-  # Pinned zones win; otherwise take the first az_count available zones.
-  azs = var.availability_zones != null ? var.availability_zones : slice(data.aws_availability_zones.available.names, 0, var.az_count)
+  # Two AZs: enough to survive the loss of one data centre, and the cheapest layout that does.
+  az_count = 2
+  azs      = slice(data.aws_availability_zones.available.names, 0, local.az_count)
 
   # Fixed layout inside the /16 (example values for 10.20.0.0/16):
-  #   public   /24 at index 0..2   -> 10.20.0.0/24,  10.20.1.0/24,  10.20.2.0/24
-  #   private  /22 at index 4..6   -> 10.20.16.0/22, 10.20.20.0/22, 10.20.24.0/22
-  #   database /24 at index 32..34 -> 10.20.32.0/24, 10.20.33.0/24, 10.20.34.0/24
+  #   public   /24 at index 0..1   -> 10.20.0.0/24,  10.20.1.0/24
+  #   private  /22 at index 4..5   -> 10.20.16.0/22, 10.20.20.0/22
+  #   database /24 at index 32..33 -> 10.20.32.0/24, 10.20.33.0/24
   # Private subnets are larger because every Fargate task (controller, agents,
   # services) takes one IP. The gaps leave room for new tiers later.
-  public_subnet_cidrs   = [for i in range(var.az_count) : cidrsubnet(var.vpc_cidr, 8, i)]
-  private_subnet_cidrs  = [for i in range(var.az_count) : cidrsubnet(var.vpc_cidr, 6, 4 + i)]
-  database_subnet_cidrs = var.enable_database_subnets ? [for i in range(var.az_count) : cidrsubnet(var.vpc_cidr, 8, 32 + i)] : []
+  public_subnet_cidrs   = [for i in range(local.az_count) : cidrsubnet(var.vpc_cidr, 8, i)]
+  private_subnet_cidrs  = [for i in range(local.az_count) : cidrsubnet(var.vpc_cidr, 6, 4 + i)]
+  database_subnet_cidrs = var.enable_database_subnets ? [for i in range(local.az_count) : cidrsubnet(var.vpc_cidr, 8, 32 + i)] : []
 
-  nat_count = var.single_nat_gateway ? 1 : var.az_count
+  nat_count = var.single_nat_gateway ? 1 : local.az_count
 
   tags = merge(var.tags, { Module = "network" })
 }

@@ -10,8 +10,11 @@
 # misconfigured.
 
 locals {
+  # PostgreSQL and MySQL/MariaDB, the engines RDS and Aurora offer.
+  database_ports = [5432, 3306]
+
   db_ingress_rules = {
-    for pair in setproduct(var.database_ports, local.private_subnet_cidrs) :
+    for pair in setproduct(local.database_ports, local.private_subnet_cidrs) :
     "${pair[0]}-${pair[1]}" => { port = pair[0], cidr = pair[1] }
   }
 }

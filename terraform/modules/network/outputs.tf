@@ -43,11 +43,6 @@ output "db_subnet_group_name" {
   value       = one(aws_db_subnet_group.this[*].name)
 }
 
-output "elasticache_subnet_group_name" {
-  description = "ElastiCache subnet group name, or null when not created."
-  value       = one(aws_elasticache_subnet_group.this[*].name)
-}
-
 output "public_route_table_id" {
   description = "Public route table ID."
   value       = aws_route_table.public.id

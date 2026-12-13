@@ -19,28 +19,6 @@ variable "vpc_cidr" {
   }
 }
 
-variable "az_count" {
-  description = "Number of availability zones to spread subnets across (2 or 3)."
-  type        = number
-  default     = 2
-
-  validation {
-    condition     = contains([2, 3], var.az_count)
-    error_message = "az_count must be 2 or 3."
-  }
-}
-
-variable "availability_zones" {
-  description = "Optional exact zone names to use (e.g. [\"us-east-1a\", \"us-east-1b\"]). Length must equal az_count. null picks the first az_count available zones."
-  type        = list(string)
-  default     = null
-
-  validation {
-    condition     = var.availability_zones == null || length(coalesce(var.availability_zones, [])) == var.az_count
-    error_message = "availability_zones must have exactly az_count entries."
-  }
-}
-
 variable "single_nat_gateway" {
   description = "true = one NAT gateway shared by all AZs (cheaper, single point of failure). false = one NAT per AZ."
   type        = bool
@@ -51,23 +29,6 @@ variable "enable_database_subnets" {
   description = "Create the isolated database subnet tier (no internet route) and an RDS subnet group."
   type        = bool
   default     = true
-}
-
-variable "create_elasticache_subnet_group" {
-  description = "Also create an ElastiCache subnet group on the database subnets."
-  type        = bool
-  default     = false
-}
-
-variable "database_ports" {
-  description = "TCP ports the database NACL accepts from the private (app) subnets."
-  type        = list(number)
-  default     = [5432, 3306, 6379]
-
-  validation {
-    condition     = alltrue([for p in var.database_ports : p > 0 && p < 65536])
-    error_message = "database_ports must be valid TCP ports."
-  }
 }
 
 variable "enable_interface_endpoints" {
@@ -95,7 +56,7 @@ variable "flow_log_retention_days" {
 }
 
 variable "flow_log_kms_key_arn" {
-  description = "KMS key ARN to encrypt the flow log group. The root passes the platform key; null uses CloudWatch's default encryption."
+  description = "KMS key ARN to encrypt the flow log group. The root passes the shared key; null uses CloudWatch's default encryption."
   type        = string
   default     = null
 }

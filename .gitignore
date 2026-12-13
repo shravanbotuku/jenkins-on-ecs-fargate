@@ -13,15 +13,15 @@ override.tf.json
 .terraformrc
 terraform.rc
 
-# Variable files hold environment-specific values; only examples are committed.
+# Ad-hoc variable files stay local. The per-environment files in
+# terraform/<stack>/params/ are committed on purpose: they hold no account IDs or secrets.
 *.tfvars
 *.tfvars.json
-!*.tfvars.example
+!terraform/*/params/**/*.tfvars
 
-# Real backend configs stay local; commit backend.tf.example instead.
-backend.tf
+# backend.tf is committed (it only declares an empty S3 backend); the bucket name
+# is passed at init time. A local backend.hcl would be personal, so it is ignored.
 backend.hcl
-!backend.tf.example
 
 # NOTE: .terraform.lock.hcl is intentionally NOT ignored.
 # Committing it pins provider versions and hashes (supply-chain control).

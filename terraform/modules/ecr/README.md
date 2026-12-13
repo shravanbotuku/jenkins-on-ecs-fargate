@@ -12,14 +12,9 @@ To add a repository, add its name to `repositories`.
 
 ```hcl
 module "ecr" {
-  source       = "../../modules/ecr"
+  source       = "../modules/ecr"
   name_prefix  = "platform"
   repositories = ["jenkins-controller", "jenkins-agent"]
-  kms_key_arn  = aws_kms_key.platform.arn
+  kms_key_arn  = module.kms.key_arns["shared"]
 }
 ```
-
-Tests use a mocked provider: `terraform init -backend=false` then `terraform test`.
-
-<!-- BEGIN_TF_DOCS -->
-<!-- END_TF_DOCS -->
