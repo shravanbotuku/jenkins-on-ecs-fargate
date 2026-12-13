@@ -14,6 +14,6 @@ log_retention_days = 7 # dev is torn down often, so a week is enough
 
 jenkins_hostname         = "jenkins.shravanbotuku.dev"
 image_tag                = "v1"
-controller_desired_count = 0 # set to 1 once the images are pushed
+controller_desired_count = 1 # set to 1 once the images are pushed
 
 agent_capacity_provider = "FARGATE_SPOT" # cheaper; a stopped build can be retried
