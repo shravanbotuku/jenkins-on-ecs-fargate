@@ -8,6 +8,6 @@ terraform {
     }
   }
 
-  # No backend block on purpose: this stack creates the bucket that every other
-  # stack stores its state in, so its own state stays in a local file.
+  # No backend block: this stack creates the state bucket, so its own
+  # state stays in a local file.
 }

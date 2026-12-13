@@ -1,10 +1,9 @@
-# Lets GitHub Actions run Terraform in this account without any stored access key.
-# GitHub signs a short-lived token for every workflow run; AWS checks the token
-# against the trust rules below and hands out temporary credentials.
+# Lets GitHub Actions log in to AWS without a stored access key.
+# For each workflow run, GitHub creates a short-lived token. AWS checks the
+# token against the rules below and hands back temporary credentials.
 
-# An account can hold only ONE OIDC provider per URL, and other roles may already
-# depend on it. So we either create it (fresh account) or look up the existing one,
-# and never manage a provider we did not create.
+# An account can have only one GitHub provider. Create it in a new account,
+# or look up the one that already exists.
 resource "aws_iam_openid_connect_provider" "github" {
   count = var.create_github_oidc_provider ? 1 : 0
 
@@ -22,7 +21,7 @@ locals {
   github_oidc_provider_arn = var.create_github_oidc_provider ? aws_iam_openid_connect_provider.github[0].arn : data.aws_iam_openid_connect_provider.github[0].arn
 }
 
-# --- plan role: read-only, used by pull requests ---
+# Plan role: read-only, for pull requests.
 
 data "aws_iam_policy_document" "github_plan_trust" {
   statement {
@@ -39,8 +38,8 @@ data "aws_iam_policy_document" "github_plan_trust" {
       values   = ["sts.amazonaws.com"]
     }
 
-    # Only workflow runs triggered by a pull request in this repository.
-    # Pull requests from forks get no token at all, so strangers cannot use this role.
+    # Only pull requests in this repository can use the role.
+    # Pull requests from forks get no token.
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
@@ -54,14 +53,12 @@ resource "aws_iam_role" "plan" {
   assume_role_policy = data.aws_iam_policy_document.github_plan_trust.json
 }
 
-# A plan only reads. The workflow runs it with -lock=false, so even the
-# state lock file needs no write access.
 resource "aws_iam_role_policy_attachment" "plan_read_only" {
   role       = aws_iam_role.plan.name
   policy_arn = "arn:aws:iam::aws:policy/ReadOnlyAccess"
 }
 
-# --- apply role: can change the account, used only after manual approval ---
+# Apply role: can change the account, for manual runs only.
 
 data "aws_iam_policy_document" "github_apply_trust" {
   statement {
@@ -78,8 +75,8 @@ data "aws_iam_policy_document" "github_apply_trust" {
       values   = ["sts.amazonaws.com"]
     }
 
-    # Only jobs that run in the GitHub Environment, which requires a reviewer's
-    # approval (and is limited to the main branch in the repository settings).
+    # Only jobs in the GitHub environment can use the role.
+    # That environment needs a reviewer's approval.
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
@@ -93,9 +90,9 @@ resource "aws_iam_role" "apply" {
   assume_role_policy = data.aws_iam_policy_document.github_apply_trust.json
 }
 
-# Terraform creates VPCs, KMS keys, IAM roles and more, so this role needs wide
-# permissions. The approval gate and the trust rule above are what protect it.
-# A production setup would narrow this to the services each stack uses.
+# Terraform creates many kinds of resources, so this role has full access.
+# The reviewer's approval and the trust rule above protect it.
+# In production, limit it to the services that stack uses.
 resource "aws_iam_role_policy_attachment" "apply_administrator" {
   role       = aws_iam_role.apply.name
   policy_arn = "arn:aws:iam::aws:policy/AdministratorAccess"

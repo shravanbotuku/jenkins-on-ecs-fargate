@@ -1,5 +1,5 @@
-# Partial backend: the bucket name is not stored in Git (it contains the account ID).
-# Pass it when initialising, together with the environment's backend file:
+# The state bucket name contains the account ID, so it is not stored in Git.
+# Pass it when you run terraform init:
 #   terraform init -backend-config=params/dev/backend.tfvars -backend-config="bucket=<state-bucket>"
 terraform {
   backend "s3" {}

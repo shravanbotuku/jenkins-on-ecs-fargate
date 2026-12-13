@@ -1,10 +1,10 @@
 variable "name_prefix" {
-  description = "Prefix for every repository name, e.g. \"jenkins-cicd\" gives \"jenkins-cicd/jenkins-agent\"."
+  description = "Prefix for every repository name, e.g. \"jenkins-cicd\"."
   type        = string
 }
 
 variable "repositories" {
-  description = "Repository names to create, without the prefix. Add a name here to add a repository."
+  description = "Repository names to create, without the prefix."
   type        = list(string)
 }
 
@@ -14,7 +14,7 @@ variable "kms_key_arn" {
 }
 
 variable "force_delete" {
-  description = "Let terraform destroy delete repositories that still hold images."
+  description = "true: destroy also deletes repositories that still hold images."
   type        = bool
   default     = false
 }
