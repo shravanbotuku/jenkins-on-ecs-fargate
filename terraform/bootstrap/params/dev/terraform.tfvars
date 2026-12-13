@@ -4,6 +4,7 @@ name   = "jenkins-cicd"
 
 noncurrent_version_days = 90 # keep three months of old state versions for rollback
 
-github_repository           = "shravanbotuku/jenkins-on-ecs-fargate"
+# As GitHub writes it in the token subject: owner@owner-id/repo@repo-id (the IDs are public).
+github_repository           = "shravanbotuku@358654615/jenkins-on-ecs-fargate@1471339521"
 github_environment          = "dev"
 create_github_oidc_provider = false # this account already has one; set true in a fresh account

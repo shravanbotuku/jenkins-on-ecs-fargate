@@ -16,7 +16,7 @@ variable "noncurrent_version_days" {
 }
 
 variable "github_repository" {
-  description = "GitHub repository allowed to assume the CI roles, as \"owner/name\"."
+  description = "Repository allowed to assume the CI roles, exactly as GitHub writes it in the OIDC token subject: \"owner@owner-id/name@repo-id\". The IDs stop a renamed or re-created repository with the same name from matching."
   type        = string
 }
 

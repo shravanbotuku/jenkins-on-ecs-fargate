@@ -1,6 +1,12 @@
 # Dependabot keeps pinned dependencies current.
 # Terraform providers and Dockerfile base images get their own entries
 # in the pull requests that add those directories.
+#
+# TEMPORARY PAUSE (added 2026-12-13): HashiCorp's CI was breached on 2026-12-05
+# (bulletin HCSEC-2026-64) and it asked users to pause automated upgrades. The
+# ignore rules below stop Dependabot from proposing HashiCorp updates (the AWS
+# provider and hashicorp/setup-terraform). Remove them once HashiCorp reports
+# its investigation is finished and releases are verified.
 version: 2
 updates:
   # GitHub Actions are pinned to commit SHAs; Dependabot bumps the SHA
@@ -12,6 +18,8 @@ updates:
     groups:
       github-actions:
         patterns: ["*"]
+    ignore:
+      - dependency-name: "hashicorp/*"
     commit-message:
       prefix: ci
 
@@ -21,6 +29,8 @@ updates:
     directory: /terraform/platform
     schedule:
       interval: weekly
+    ignore:
+      - dependency-name: "hashicorp/*"
     commit-message:
       prefix: chore
 
@@ -28,5 +38,7 @@ updates:
     directory: /terraform/bootstrap
     schedule:
       interval: weekly
+    ignore:
+      - dependency-name: "hashicorp/*"
     commit-message:
       prefix: chore
