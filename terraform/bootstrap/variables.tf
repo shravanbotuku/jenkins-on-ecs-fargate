@@ -24,3 +24,8 @@ variable "github_environment" {
   description = "GitHub Environment whose jobs may assume the apply role. Give that environment a required reviewer."
   type        = string
 }
+
+variable "create_github_oidc_provider" {
+  description = "true creates the account's GitHub OIDC provider. false reuses the existing one (an account can have only one per URL)."
+  type        = bool
+}

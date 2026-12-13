@@ -2,10 +2,24 @@
 # GitHub signs a short-lived token for every workflow run; AWS checks the token
 # against the trust rules below and hands out temporary credentials.
 
-# Tells AWS to accept tokens issued by GitHub Actions.
+# An account can hold only ONE OIDC provider per URL, and other roles may already
+# depend on it. So we either create it (fresh account) or look up the existing one,
+# and never manage a provider we did not create.
 resource "aws_iam_openid_connect_provider" "github" {
+  count = var.create_github_oidc_provider ? 1 : 0
+
   url            = "https://token.actions.githubusercontent.com"
   client_id_list = ["sts.amazonaws.com"]
+}
+
+data "aws_iam_openid_connect_provider" "github" {
+  count = var.create_github_oidc_provider ? 0 : 1
+
+  url = "https://token.actions.githubusercontent.com"
+}
+
+locals {
+  github_oidc_provider_arn = var.create_github_oidc_provider ? aws_iam_openid_connect_provider.github[0].arn : data.aws_iam_openid_connect_provider.github[0].arn
 }
 
 # --- plan role: read-only, used by pull requests ---
@@ -16,7 +30,7 @@ data "aws_iam_policy_document" "github_plan_trust" {
 
     principals {
       type        = "Federated"
-      identifiers = [aws_iam_openid_connect_provider.github.arn]
+      identifiers = [local.github_oidc_provider_arn]
     }
 
     condition {
@@ -55,7 +69,7 @@ data "aws_iam_policy_document" "github_apply_trust" {
 
     principals {
       type        = "Federated"
-      identifiers = [aws_iam_openid_connect_provider.github.arn]
+      identifiers = [local.github_oidc_provider_arn]
     }
 
     condition {
