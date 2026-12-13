@@ -22,3 +22,8 @@ output "ecr_repository_urls" {
   description = "Push/pull URL of each image repository."
   value       = module.ecr.repository_urls
 }
+
+output "ecs_cluster_name" {
+  description = "Name of the ECS cluster."
+  value       = aws_ecs_cluster.cluster.name
+}
