@@ -1,0 +1,137 @@
+name: terraform-destroy
+
+# Deletes everything the platform stack created, so nothing bills overnight.
+# Runs only when someone presses "Run workflow" on main, like terraform-apply:
+#   1. plan:    makes a destroy plan with the read-only role; read it in the run summary.
+#   2. destroy: waits for approval in the "dev" environment, applies that same plan,
+#               then fails if anything is still left in the state.
+# The bootstrap stack (state bucket, CI roles) is not touched: it costs cents a
+# month and is needed to apply again the next day.
+on:
+  workflow_dispatch:
+
+# Same queue as terraform-apply, so an apply and a destroy never run at once.
+concurrency:
+  group: terraform-state-dev
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+
+jobs:
+  plan:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: terraform/platform
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Terraform
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.14.0
+          terraform_wrapper: false
+
+      - name: Log in to AWS (read-only plan role)
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ vars.AWS_PLAN_ROLE_ARN }}
+          aws-region: us-east-1 # keep equal to region in params/dev
+
+      - name: Terraform init
+        run: >
+          terraform init -input=false
+          -backend-config=params/dev/backend.tfvars
+          -backend-config="bucket=${TF_STATE_BUCKET}"
+
+      # -lock=false because the read-only role cannot write the state lock file.
+      - name: Terraform destroy plan
+        run: |
+          terraform plan -destroy -input=false -lock=false -no-color \
+            -var-file=params/dev/terraform.tfvars -out=tfplan
+          terraform show -no-color tfplan > plan.txt
+
+      - name: Show the plan in the run summary
+        run: |
+          {
+            echo '### Destroy plan to approve (dev)'
+            echo '```text'
+            cat plan.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Save the plan for the destroy job
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tfplan-destroy
+          path: terraform/platform/tfplan
+          retention-days: 1
+          if-no-files-found: error
+
+  destroy:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    # Pauses here until a required reviewer approves.
+    environment: dev
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: terraform/platform
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Terraform
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.14.0
+          terraform_wrapper: false
+
+      - name: Log in to AWS (apply role)
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ vars.AWS_APPLY_ROLE_ARN }}
+          aws-region: us-east-1 # keep equal to region in params/dev
+
+      - name: Terraform init
+        run: >
+          terraform init -input=false
+          -backend-config=params/dev/backend.tfvars
+          -backend-config="bucket=${TF_STATE_BUCKET}"
+
+      - name: Get the approved plan
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tfplan-destroy
+          path: terraform/platform
+
+      - name: Terraform destroy
+        run: terraform apply -input=false tfplan
+
+      # No-leftover check: an empty state means Terraform tracks nothing that bills.
+      - name: Check nothing is left
+        run: |
+          left="$(terraform state list)"
+          if [ -n "$left" ]; then
+            echo "Still in state after destroy:"
+            echo "$left"
+            exit 1
+          fi
+          echo "State is empty: every platform resource was deleted." >> "$GITHUB_STEP_SUMMARY"

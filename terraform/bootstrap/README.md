@@ -39,7 +39,7 @@ this stack creates it (`true`, fresh account) or reuses the existing one (`false
 
 | Role | Used by | Who can assume it | Permissions |
 |---|---|---|---|
-| `<name>-github-plan` | Plan on pull requests | Only runs triggered by a pull request in this repository (forks get no token) | `ReadOnlyAccess` |
+| `<name>-github-plan` | Plan on pull requests, and the plan step of the manual apply | Only pull requests in this repository (forks get no token) and manual runs on `main` | `ReadOnlyAccess` |
 | `<name>-github-apply` | Manual apply | Only jobs in the GitHub Environment `dev`, which needs a reviewer's approval | `AdministratorAccess` |
 
 Limit: `AdministratorAccess` is wide on purpose, because Terraform creates VPCs, KMS keys and IAM
