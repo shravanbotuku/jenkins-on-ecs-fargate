@@ -1,11 +1,11 @@
 output "vpc_id" {
   description = "ID of the VPC."
-  value       = aws_vpc.this.id
+  value       = aws_vpc.vpc.id
 }
 
 output "vpc_cidr" {
   description = "CIDR block of the VPC."
-  value       = aws_vpc.this.cidr_block
+  value       = aws_vpc.vpc.cidr_block
 }
 
 output "azs" {
@@ -40,7 +40,7 @@ output "database_subnet_cidrs" {
 
 output "db_subnet_group_name" {
   description = "RDS subnet group name, or null when the database tier is disabled."
-  value       = one(aws_db_subnet_group.this[*].name)
+  value       = one(aws_db_subnet_group.database[*].name)
 }
 
 output "public_route_table_id" {

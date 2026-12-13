@@ -1,5 +1,5 @@
 variable "name_prefix" {
-  description = "Prefix for every repository name, e.g. \"platform\" gives \"platform/jenkins-agent\"."
+  description = "Prefix for every repository name, e.g. \"jenkins-cicd\" gives \"jenkins-cicd/jenkins-agent\"."
   type        = string
 }
 

@@ -33,7 +33,7 @@ locals {
   tags = merge(var.tags, { Module = "network" })
 }
 
-resource "aws_vpc" "this" {
+resource "aws_vpc" "vpc" {
   cidr_block = var.vpc_cidr
 
   # Both are needed for Cloud Map private DNS, EFS mount names and
@@ -46,14 +46,14 @@ resource "aws_vpc" "this" {
 
 # Take over the default security group and remove all its rules, so nothing
 # can be launched into an open-by-default group by accident.
-resource "aws_default_security_group" "this" {
-  vpc_id = aws_vpc.this.id
+resource "aws_default_security_group" "default" {
+  vpc_id = aws_vpc.vpc.id
 
   tags = merge(local.tags, { Name = "${var.name}-default-sg-do-not-use" })
 }
 
-resource "aws_internet_gateway" "this" {
-  vpc_id = aws_vpc.this.id
+resource "aws_internet_gateway" "igw" {
+  vpc_id = aws_vpc.vpc.id
 
   tags = merge(local.tags, { Name = "${var.name}-igw" })
 }

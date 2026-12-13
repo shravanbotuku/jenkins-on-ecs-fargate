@@ -52,7 +52,7 @@ run "defaults_two_azs_single_nat" {
   }
 
   assert {
-    condition     = length(aws_nat_gateway.this) == 1 && length(aws_route_table.private) == 1
+    condition     = length(aws_nat_gateway.nat) == 1 && length(aws_route_table.private) == 1
     error_message = "single_nat_gateway should create one NAT and one private route table."
   }
 
@@ -62,7 +62,7 @@ run "defaults_two_azs_single_nat" {
   }
 
   assert {
-    condition     = length(aws_db_subnet_group.this) == 1
+    condition     = length(aws_db_subnet_group.database) == 1
     error_message = "The RDS subnet group should exist by default."
   }
 
@@ -72,7 +72,7 @@ run "defaults_two_azs_single_nat" {
   }
 
   assert {
-    condition     = length(aws_flow_log.this) == 1 && aws_flow_log.this[0].traffic_type == "ALL"
+    condition     = length(aws_flow_log.vpc) == 1 && aws_flow_log.vpc[0].traffic_type == "ALL"
     error_message = "Flow logs should be on and capture all traffic."
   }
 }
@@ -116,7 +116,7 @@ run "nat_per_az" {
   }
 
   assert {
-    condition     = length(aws_nat_gateway.this) == 2 && length(aws_route_table.private) == 2
+    condition     = length(aws_nat_gateway.nat) == 2 && length(aws_route_table.private) == 2
     error_message = "One NAT and one private route table per AZ expected."
   }
 }

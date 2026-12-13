@@ -11,8 +11,8 @@ access to `prod` data.
 ```hcl
 module "kms" {
   source      = "../modules/kms"
-  name_prefix = "platform"
-  keys        = ["shared", "qa", "prod"]   # aliases: alias/platform-shared, alias/platform-qa, ...
+  name_prefix = "jenkins-cicd"
+  keys        = ["shared", "qa", "prod"]   # aliases: alias/jenkins-cicd-shared, alias/jenkins-cicd-qa, ...
 }
 
 # module.kms.key_arns["qa"]

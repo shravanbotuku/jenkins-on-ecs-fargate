@@ -1,5 +1,5 @@
 # Every repository gets the same rules, so a new one cannot be created without them.
-resource "aws_ecr_repository" "this" {
+resource "aws_ecr_repository" "repository" {
   for_each = toset(var.repositories)
 
   name = "${var.name_prefix}/${each.key}"
@@ -21,8 +21,8 @@ resource "aws_ecr_repository" "this" {
 }
 
 # ECR storage is billed per GB, so old images expire automatically.
-resource "aws_ecr_lifecycle_policy" "this" {
-  for_each = aws_ecr_repository.this
+resource "aws_ecr_lifecycle_policy" "lifecycle" {
+  for_each = aws_ecr_repository.repository
 
   repository = each.value.name
 

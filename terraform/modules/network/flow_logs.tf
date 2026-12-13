@@ -2,7 +2,7 @@
 # needed as network-monitoring evidence (e.g. SOC 2) and for incident response.
 
 resource "aws_cloudwatch_log_group" "flow_logs" {
-  #checkov:skip=CKV_AWS_158:The KMS key is supplied by the caller through flow_log_kms_key_arn (the root passes the platform key).
+  #checkov:skip=CKV_AWS_158:The KMS key is supplied by the caller through flow_log_kms_key_arn (the root passes the shared key).
   count = var.enable_flow_logs ? 1 : 0
 
   name              = "/vpc/${var.name}/flow-logs"
@@ -67,10 +67,10 @@ resource "aws_iam_role_policy" "flow_logs" {
   policy = data.aws_iam_policy_document.flow_logs_write[0].json
 }
 
-resource "aws_flow_log" "this" {
+resource "aws_flow_log" "vpc" {
   count = var.enable_flow_logs ? 1 : 0
 
-  vpc_id                   = aws_vpc.this.id
+  vpc_id                   = aws_vpc.vpc.id
   traffic_type             = "ALL"
   log_destination_type     = "cloud-watch-logs"
   log_destination          = aws_cloudwatch_log_group.flow_logs[0].arn

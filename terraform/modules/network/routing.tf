@@ -7,10 +7,10 @@ resource "aws_eip" "nat" {
 
   tags = merge(local.tags, { Name = "${var.name}-nat-${local.azs[count.index]}" })
 
-  depends_on = [aws_internet_gateway.this]
+  depends_on = [aws_internet_gateway.igw]
 }
 
-resource "aws_nat_gateway" "this" {
+resource "aws_nat_gateway" "nat" {
   count = local.nat_count
 
   allocation_id = aws_eip.nat[count.index].id
@@ -18,13 +18,13 @@ resource "aws_nat_gateway" "this" {
 
   tags = merge(local.tags, { Name = "${var.name}-nat-${local.azs[count.index]}" })
 
-  depends_on = [aws_internet_gateway.this]
+  depends_on = [aws_internet_gateway.igw]
 }
 
 # --- Public route table: default route to the internet gateway ---
 
 resource "aws_route_table" "public" {
-  vpc_id = aws_vpc.this.id
+  vpc_id = aws_vpc.vpc.id
 
   tags = merge(local.tags, { Name = "${var.name}-public", Tier = "public" })
 }
@@ -32,7 +32,7 @@ resource "aws_route_table" "public" {
 resource "aws_route" "public_internet" {
   route_table_id         = aws_route_table.public.id
   destination_cidr_block = "0.0.0.0/0"
-  gateway_id             = aws_internet_gateway.this.id
+  gateway_id             = aws_internet_gateway.igw.id
 }
 
 resource "aws_route_table_association" "public" {
@@ -48,7 +48,7 @@ resource "aws_route_table_association" "public" {
 resource "aws_route_table" "private" {
   count = local.nat_count
 
-  vpc_id = aws_vpc.this.id
+  vpc_id = aws_vpc.vpc.id
 
   tags = merge(local.tags, {
     Name = var.single_nat_gateway ? "${var.name}-private" : "${var.name}-private-${local.azs[count.index]}"
@@ -61,7 +61,7 @@ resource "aws_route" "private_nat" {
 
   route_table_id         = aws_route_table.private[count.index].id
   destination_cidr_block = "0.0.0.0/0"
-  nat_gateway_id         = aws_nat_gateway.this[count.index].id
+  nat_gateway_id         = aws_nat_gateway.nat[count.index].id
 }
 
 resource "aws_route_table_association" "private" {
@@ -76,7 +76,7 @@ resource "aws_route_table_association" "private" {
 resource "aws_route_table" "database" {
   count = var.enable_database_subnets ? 1 : 0
 
-  vpc_id = aws_vpc.this.id
+  vpc_id = aws_vpc.vpc.id
 
   tags = merge(local.tags, { Name = "${var.name}-database", Tier = "database" })
 }

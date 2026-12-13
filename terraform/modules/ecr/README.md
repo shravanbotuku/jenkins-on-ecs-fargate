@@ -13,7 +13,7 @@ To add a repository, add its name to `repositories`.
 ```hcl
 module "ecr" {
   source       = "../modules/ecr"
-  name_prefix  = "platform"
+  name_prefix  = "jenkins-cicd"
   repositories = ["jenkins-controller", "jenkins-agent"]
   kms_key_arn  = module.kms.key_arns["shared"]
 }
