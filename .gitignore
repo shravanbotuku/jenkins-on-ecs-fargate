@@ -44,13 +44,6 @@ CLAUDE.md
 docs/private/
 *.private.md
 
-# --- Python (rbac guard tests) ---
-__pycache__/
-*.py[cod]
-.pytest_cache/
-.venv/
-venv/
-
 # --- Editors / OS ---
 .idea/
 .vscode/
