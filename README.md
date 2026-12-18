@@ -2,6 +2,9 @@
 
 A Jenkins platform on AWS ECS Fargate, built from scratch with Terraform.
 
+**Read the write-up:** [Jenkins on AWS ECS Fargate: build agents that exist for one build only](https://shravanbotuku.hashnode.dev/jenkins-on-aws-ecs-fargate),
+part 1 of the [series](https://shravanbotuku.hashnode.dev/series/jenkins-on-aws-ecs-fargate).
+
 In every organization I have worked with, Jenkins and its agents ran on EC2 instances that stayed up
 all day, whether anyone was building or not. This repository is how I would set it up instead: no
 build servers at all. Each build gets a fresh Fargate task as its agent, with only that
