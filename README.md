@@ -309,10 +309,6 @@ reading the code.
 
 Lesson I keep: test the second run, not only the first.
 
-Seen in production use of this pattern (not measured here): sized for 40-50 parallel builds, agent
-cold start about 45 s, replaced build servers that peaked around 30% CPU, more than 90 secrets moved
-to a layered Secrets Manager structure, and 20+ environments.
-
 ## Limits
 
 - **The load balancer is public.** It is internet-facing, protected by HTTPS and the Jenkins
